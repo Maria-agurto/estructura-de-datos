@@ -2,6 +2,7 @@
 package grupo1.ui.consola;
 
 import grupo1.estructuras.arbol.ArbolRojoNegro;
+import grupo1.estructuras.ordenamiento.QuickSort;
 import grupo1.modelo.Producto;
 import java.util.ArrayList;
 import java.util.Scanner;
@@ -23,7 +24,7 @@ public class MenuInventario {
         System.out.println("4. Descontar stock");
         System.out.println("5. Actualizar datos");
         System.out.println("6. Listar catalogo por ID");
-        System.out.println("7. Listar catalogo alfabeticamente(pendiente)");
+        System.out.println("7. Listar catalogo alfabeticamente");
         System.out.println("8. Eliminar producto");
         System.out.println("0. Volver a menu principal");
 
@@ -159,7 +160,18 @@ public class MenuInventario {
     }
     
     private void listarAlfabeto() {
-        System.out.println("Opción pendiente de implementar.");
+        System.out.println("\n-- Catalogo ordenado alfabeticamente --");
+        ArrayList<Producto> lista = arbol.inorden();
+        if (lista.isEmpty()) {
+            System.out.println("\nCatalogo vacio.");
+            return;
+        }
+
+        QuickSort.ordenarPorNombre(lista);
+        for (Producto p : lista) {
+            System.out.println(p);
+        }
+        System.out.println("\nTotal de productos: " + arbol.getTamano());
     }
 
     private void eliminarProducto() {
