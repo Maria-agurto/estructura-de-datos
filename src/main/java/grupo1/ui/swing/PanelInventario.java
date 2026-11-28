@@ -7,6 +7,7 @@ import java.util.ArrayList;
 
 import java.awt.FlowLayout;
 import java.awt.BorderLayout;
+import java.awt.Window;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
@@ -32,20 +33,19 @@ private Integer idBuscado = null;
         setLayout(new BorderLayout(0, 15));
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
+        // 1. CABECERA
         JLabel titulo = new JLabel("Inventario");
-
         titulo.setFont(titulo.getFont().deriveFont(java.awt.Font.BOLD, 24f));
-        
         JPanel cabecera = new JPanel(new BorderLayout(0, 15));
         cabecera.add(titulo, BorderLayout.NORTH);
-        cabecera.add(crearBarraBusqueda(),BorderLayout.CENTER);
-
+        cabecera.add(crearBarraBusqueda(), BorderLayout.CENTER);
         add(cabecera, BorderLayout.NORTH);
+
+        // 2. TABLA
         String[] columnas = {
-            "ID", "Nombre", "Categoria",
+            "ID", "Nombre", "Categoría",
             "Precio", "Stock", "Estado"
         };
-
         modeloTabla = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int fila, int columna) {
@@ -54,13 +54,18 @@ private Integer idBuscado = null;
         };
 
         tabla = new JTable(modeloTabla);
+        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabla.setRowHeight(36);
         tabla.setFillsViewportHeight(true);
-
         JScrollPane scroll = new JScrollPane(tabla);
-        lblResultado = new JLabel(" ");
-        add(lblResultado, BorderLayout.SOUTH);
         add(scroll, BorderLayout.CENTER);
+
+        // 3. PIE DEL PANEL
+        lblResultado = new JLabel(" ");
+        JPanel pie = new JPanel(new BorderLayout());
+        pie.add(lblResultado, BorderLayout.WEST);
+        pie.add(crearBarraAcciones(), BorderLayout.EAST);
+        add(pie, BorderLayout.SOUTH);
     }
 
     public void cargarProductos() {
@@ -151,5 +156,69 @@ private Integer idBuscado = null;
         idBuscado = null;
         txtBuscar.setText("");
         cargarProductos();
+    }
+    
+    private JPanel crearBarraAcciones() {
+        JPanel barra = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+
+        JButton btnRegistrar = new JButton("Nuevo producto");
+        JButton btnEditar = new JButton("Editar producto");
+
+        btnRegistrar.addActionListener(e -> registrarProducto());
+        btnEditar.addActionListener(e -> editarProducto());
+
+        barra.add(btnRegistrar);
+        barra.add(btnEditar);
+
+        return barra;
+    }
+    private void registrarProducto() {
+        Window ventana = SwingUtilities.getWindowAncestor(this);
+        DialogoProducto dialogo = new DialogoProducto(ventana, arbol, null);
+
+        dialogo.setVisible(true);
+        if (dialogo.isGuardado()) {
+            mostrarTodos();
+        }
+    }
+    
+    private Producto obtenerProductoSeleccionado() {
+        int fila = tabla.getSelectedRow();
+        if (fila == -1) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Seleccione un producto de la tabla.",
+                    "Producto no seleccionado",
+                    JOptionPane.WARNING_MESSAGE);
+            return null;
+        }
+        int filaModelo = tabla.convertRowIndexToModel(fila);
+        int id = (int) modeloTabla.getValueAt(filaModelo, 0);
+
+        Producto producto = arbol.buscar(id);
+        if (producto == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "El producto ya no existe en el inventario.",
+                    "Producto no encontrado",
+                    JOptionPane.WARNING_MESSAGE);
+            cargarProductos();
+        }
+        return producto;
+    }
+    
+    private void editarProducto() {
+        Producto producto = obtenerProductoSeleccionado();
+        if (producto == null) {
+            return;
+        }
+        Window ventana = SwingUtilities.getWindowAncestor(this);
+
+        DialogoProducto dialogo = new DialogoProducto(ventana, arbol, producto);
+        dialogo.setVisible(true);
+
+        if (dialogo.isGuardado()) {
+            cargarProductos();
+        }
     }
 }
