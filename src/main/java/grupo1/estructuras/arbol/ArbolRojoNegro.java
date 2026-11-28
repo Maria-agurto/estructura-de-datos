@@ -19,6 +19,7 @@ public class ArbolRojoNegro {
         return tamano;
     }
     
+    // -- Rotaciones
     private void rotarIzquierda(NodoRB actual){
         NodoRB derecha = actual.der;
         actual.der =derecha.izq;
@@ -63,6 +64,7 @@ public class ArbolRojoNegro {
         actual.padre = izquierda;
     }
     
+    // -- Inserción
     public void insertar(Producto producto) {
         if (producto == null) {
             throw new IllegalArgumentException("El producto no puede estar vacio");
@@ -146,6 +148,161 @@ public class ArbolRojoNegro {
         raiz.color = ColorRB.NEGRO;// la raíz siempre es negra
     }
     
+    // -- Eliminación
+    public void eliminar(int id) {
+        NodoRB nodo = buscarNodo(id);
+
+        if (nodo == NIL) {
+            throw new IllegalArgumentException(
+                "No existe un producto con el id " + id);
+        }
+
+        NodoRB retirado = nodo;
+        NodoRB reemplazo;
+        ColorRB colorOriginal = retirado.color;
+
+        // Caso 1: no tiene hijo izquierdo
+        if (nodo.izq == NIL) {
+            reemplazo = nodo.der;
+            trasplantar(nodo, nodo.der);
+
+        // Caso 2: no tiene hijo derecho
+        } else if (nodo.der == NIL) {
+            reemplazo = nodo.izq;
+            trasplantar(nodo, nodo.izq);
+
+        // Caso 3: tiene dos hijos
+        } else {
+            retirado = maximo(nodo.izq);
+            colorOriginal = retirado.color;
+            reemplazo = retirado.izq;
+
+            if (retirado.padre == nodo) {
+                reemplazo.padre = retirado;
+            } else {
+                trasplantar(retirado, retirado.izq);
+
+                retirado.izq = nodo.izq;
+                retirado.izq.padre = retirado;
+            }
+
+            trasplantar(nodo, retirado);
+
+            retirado.der = nodo.der;
+            retirado.der.padre = retirado;
+
+            retirado.color = nodo.color;
+        }
+
+        tamano--;
+
+        // Si se perdió un negro, corregir el árbol
+        if (colorOriginal == ColorRB.NEGRO) {
+            corregirEliminacion(reemplazo);
+        }
+
+        NIL.padre = NIL;
+    }
+    
+    private void corregirEliminacion(NodoRB nodo) {
+
+        // Mientras exista doble negro y no lleguemos a la raiz
+        while (nodo != raiz && nodo.color == ColorRB.NEGRO) {
+
+            if (nodo == nodo.padre.izq) {
+
+                // Nodo es hijo izquierdo
+                NodoRB hermano = nodo.padre.der;
+
+                // Caso 1: hermano rojo
+                if (hermano.color == ColorRB.ROJO) {
+                    hermano.color = ColorRB.NEGRO;
+                    nodo.padre.color = ColorRB.ROJO;
+
+                    rotarIzquierda(nodo.padre);
+
+                    hermano = nodo.padre.der;
+                }
+
+                // Caso 2: hermano negro con ambos hijos negros
+                if (hermano.izq.color == ColorRB.NEGRO &&
+                    hermano.der.color == ColorRB.NEGRO) {
+
+                    hermano.color = ColorRB.ROJO;
+                    nodo = nodo.padre;
+
+                } else {
+
+                    // Caso 3: hijo cercano rojo y lejano negro
+                    if (hermano.der.color == ColorRB.NEGRO) {
+                        hermano.izq.color = ColorRB.NEGRO;
+                        hermano.color = ColorRB.ROJO;
+
+                        rotarDerecha(hermano);
+
+                        hermano = nodo.padre.der;
+                    }
+
+                    // Caso 4: hijo lejano rojo
+                    hermano.color = nodo.padre.color;
+                    nodo.padre.color = ColorRB.NEGRO;
+                    hermano.der.color = ColorRB.NEGRO;
+
+                    rotarIzquierda(nodo.padre);
+
+                    nodo = raiz;
+                }
+
+            } else {
+
+                // Nodo es hijo derecho
+                NodoRB hermano = nodo.padre.izq;
+
+                // Caso 1: hermano rojo
+                if (hermano.color == ColorRB.ROJO) {
+                    hermano.color = ColorRB.NEGRO;
+                    nodo.padre.color = ColorRB.ROJO;
+
+                    rotarDerecha(nodo.padre);
+
+                    hermano = nodo.padre.izq;
+                }
+
+                // Caso 2: hermano negro con ambos hijos negros
+                if (hermano.der.color == ColorRB.NEGRO &&
+                    hermano.izq.color == ColorRB.NEGRO) {
+
+                    hermano.color = ColorRB.ROJO;
+                    nodo = nodo.padre;
+
+                } else {
+
+                    // Caso 3: hijo cercano rojo y lejano negro
+                    if (hermano.izq.color == ColorRB.NEGRO) {
+                        hermano.der.color = ColorRB.NEGRO;
+                        hermano.color = ColorRB.ROJO;
+
+                        rotarIzquierda(hermano);
+
+                        hermano = nodo.padre.izq;
+                    }
+
+                    // Caso 4: hijo lejano rojo
+                    hermano.color = nodo.padre.color;
+                    nodo.padre.color = ColorRB.NEGRO;
+                    hermano.izq.color = ColorRB.NEGRO;
+
+                    rotarDerecha(nodo.padre);
+
+                    nodo = raiz;
+                }
+            }
+        }
+
+        // Absorber el doble negro restante, si corresponde
+        nodo.color = ColorRB.NEGRO;
+    }
+    
     public ArrayList<Producto> inorden() {
         ArrayList<Producto> lista = new ArrayList<>();
         recorrerInorden(raiz, lista);
@@ -169,6 +326,7 @@ public class ArbolRojoNegro {
         }
         return nodo.producto;
     }
+    
     //devuelve nodo
     private NodoRB buscarNodo(int id) {
         NodoRB actual = raiz;
@@ -184,6 +342,27 @@ public class ArbolRojoNegro {
         return NIL; // no existe
     }
     
+    //devuelve el nodo predecesor
+    private NodoRB maximo(NodoRB nodo) {
+        while (nodo.der != NIL) {
+            nodo = nodo.der;
+        }
+        return nodo;
+    }
+    
+    //intercambia dos nodos
+    private void trasplantar(NodoRB actual, NodoRB reemplazo) {
+        if (actual == raiz) {
+            raiz = reemplazo;
+        } else if (actual == actual.padre.izq) {
+            actual.padre.izq = reemplazo;
+        } else {
+            actual.padre.der = reemplazo;
+        }
+
+        reemplazo.padre = actual.padre;
+    }
+
     public void descontarStock(int id, int cantidad) {
         Producto producto=buscar(id);
         if (producto == null) {
