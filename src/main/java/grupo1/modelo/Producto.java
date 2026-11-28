@@ -77,11 +77,14 @@ public class Producto {
         stock -= cantidad;
         recalcularEstado();
     }
+    
     public void reponerStock(int cantidad) {
         if (cantidad <= 0) {
             throw new IllegalArgumentException("La cantidad debe ser mayor que 0");
         }
-        
+        if (cantidad > Integer.MAX_VALUE - stock) {
+            throw new IllegalArgumentException("La cantidad supera el límite de stock");
+        }
         stock += cantidad;
         recalcularEstado();
     }
