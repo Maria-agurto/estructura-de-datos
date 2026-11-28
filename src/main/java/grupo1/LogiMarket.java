@@ -14,7 +14,7 @@ import grupo1.modelo.MapaCiudad;
 import grupo1.ui.consola.MenuRutas;
 
 
-
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Scanner;
 
@@ -69,6 +69,21 @@ public class LogiMarket {
                 default: System.out.println("Opción no válida.");
             }
         } while (opcion != 0);
+        
+        // GUARDADO DE ARCHIVOS
+        if (errores.isEmpty()) {
+            try {
+                ArchivoProductos.guardar(arbolProductos);
+                System.out.println("Productos guardados correctamente.");
+
+            } catch (IOException e) {
+                System.out.println("Error al guardar: " + e.getMessage());
+            }
+        } else {
+            System.out.println(
+                "No se guardaron los productos por errores en la carga inicial.");
+        }
+
         
         sc.close();
     }
