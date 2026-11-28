@@ -3,6 +3,8 @@ package grupo1.persistencia;
 import grupo1.estructuras.arbol.ArbolRojoNegro;
 import grupo1.modelo.Producto;
 
+import java.io.BufferedWriter;
+import java.nio.file.StandardCopyOption;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -49,6 +51,27 @@ public class ArchivoProductos {
         return errores;
     }
 
+    public static void guardar(ArbolRojoNegro arbol)
+        throws IOException {
+        Path path = Path.of("data/productos.txt");
+        Files.createDirectories(path.getParent());
+        Path temporal = Files.createTempFile(path.getParent(), "productos-", ".tmp");
+
+        try {
+            try (BufferedWriter escritor = Files.newBufferedWriter(temporal, StandardCharsets.UTF_8)) {
+                ArrayList<Producto> lista = arbol.inorden();
+                for (Producto producto : lista) {
+                    escritor.write(convertirProducto(producto));
+                    escritor.newLine();
+                }
+            }
+            Files.move(temporal, path,
+                    StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporal);
+        }
+    }
+    
     private static Producto convertirLinea(String linea) {
         String[] campos = linea.split("\\|", -1);
 
@@ -67,5 +90,13 @@ public class ArchivoProductos {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("el id, el precio o el stock no es un número válido");
         }
+    }
+    private static String convertirProducto(Producto producto) {
+        return producto.getId() + "|"
+                + producto.getNombre() + "|"
+                + producto.getCategoria() + "|"
+                + producto.getPrecio() + "|"
+                + producto.getStock() + "|"
+                + producto.getEstado();
     }
 }

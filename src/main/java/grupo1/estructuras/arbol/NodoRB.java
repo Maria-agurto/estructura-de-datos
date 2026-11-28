@@ -20,5 +20,6 @@ class NodoRB {
     NodoRB(){
         this.producto=null;
         this.color=ColorRB.NEGRO;
+        this.izq = this.der = this.padre = this;
     }
 }

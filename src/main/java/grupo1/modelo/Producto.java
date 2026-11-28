@@ -38,12 +38,18 @@ public class Producto {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new IllegalArgumentException("El nombre no puede estar vacío");
         }
+        if (nombre.contains("|") || nombre.contains("\n") ||nombre.contains("\r")) {
+            throw new IllegalArgumentException("El nombre contiene caracteres no permitidos");
+        }
         this.nombre = nombre.trim();
     }
     
     public void setCategoria(String categoria) {
         if (categoria == null || categoria.trim().isEmpty()) {
             throw new IllegalArgumentException("La categoria no puede estar vacía");
+        }
+        if (categoria.contains("|") || categoria.contains("\n") ||categoria.contains("\r")) {
+            throw new IllegalArgumentException("La categoria contiene caracteres no permitidos");
         }
         this.categoria = categoria.trim();
     }

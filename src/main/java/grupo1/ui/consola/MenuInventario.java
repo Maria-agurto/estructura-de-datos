@@ -2,6 +2,7 @@
 package grupo1.ui.consola;
 
 import grupo1.estructuras.arbol.ArbolRojoNegro;
+import grupo1.estructuras.ordenamiento.QuickSort;
 import grupo1.modelo.Producto;
 import java.util.ArrayList;
 import java.util.Scanner;
@@ -23,8 +24,8 @@ public class MenuInventario {
         System.out.println("4. Descontar stock");
         System.out.println("5. Actualizar datos");
         System.out.println("6. Listar catalogo por ID");
-        System.out.println("7. Listar catalogo alfabeticamente(pendiente)");
-        System.out.println("8. Eliminar producto (pendiente)");
+        System.out.println("7. Listar catalogo alfabeticamente");
+        System.out.println("8. Eliminar producto");
         System.out.println("0. Volver a menu principal");
 
     }
@@ -159,11 +160,38 @@ public class MenuInventario {
     }
     
     private void listarAlfabeto() {
-        System.out.println("Opción pendiente de implementar.");
+        System.out.println("\n-- Catalogo ordenado alfabeticamente --");
+        ArrayList<Producto> lista = arbol.inorden();
+        if (lista.isEmpty()) {
+            System.out.println("\nCatalogo vacio.");
+            return;
+        }
+
+        QuickSort.ordenarPorNombre(lista);
+        for (Producto p : lista) {
+            System.out.println(p);
+        }
+        System.out.println("\nTotal de productos: " + arbol.getTamano());
     }
 
     private void eliminarProducto() {
-        System.out.println("Opción pendiente de implementar.");
+        System.out.println("\n-- Eliminar producto --");
+        int id = leerEntero("Ingrese el ID del producto: ");
+        Producto p = arbol.buscar(id);
+        if (p == null) {
+            System.out.println("No existe un producto con el id " + id);
+            return;
+        }
+
+        System.out.println(p);
+        String confirmacion = leerString(
+            "¿Desea eliminar el producto? (S/N): ");
+        if (confirmacion.equalsIgnoreCase("S")) {
+            arbol.eliminar(id);
+            System.out.println("Producto eliminado correctamente.");
+        } else {
+            System.out.println("Eliminacion cancelada.");
+        }
     }
 
     private int leerEntero(String mensaje) {
