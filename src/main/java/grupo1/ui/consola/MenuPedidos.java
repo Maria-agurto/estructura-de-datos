@@ -3,7 +3,7 @@ package grupo1.ui.consola;
 import grupo1.estructuras.arbol.ArbolRojoNegro;
 import grupo1.estructuras.cola.MaxHeap;
 import grupo1.estructuras.cola.Pila;
-import grupo1.estructuras.TablaHash;
+import grupo1.estructuras.hash.TablaHash;
 import grupo1.modelo.Accion;
 import grupo1.modelo.EstadoPedido;
 import grupo1.modelo.ItemPedido;
