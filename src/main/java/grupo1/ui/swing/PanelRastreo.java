@@ -1,5 +1,6 @@
 package grupo1.ui.swing;
 
+import grupo1.estructuras.grafo.Grafo;
 import grupo1.estructuras.hash.TablaHash;
 import grupo1.modelo.Pedido;
 
@@ -22,6 +23,7 @@ import java.awt.Insets;
 public class PanelRastreo extends JPanel {
 
     private final TablaHash<String, Pedido> tablaPedidos;
+    private final Grafo grafo;
 
     private final JTextField txtCodigo;
     private final JLabel lblCodigoValor;
@@ -31,7 +33,8 @@ public class PanelRastreo extends JPanel {
     private final JLabel lblTiempoValor;
     private final JTextArea txtDetalle;
 
-    public PanelRastreo(TablaHash<String, Pedido> tablaPedidos) {
+    public PanelRastreo(TablaHash<String, Pedido> tablaPedidos, Grafo grafo) {
+        this.grafo = grafo;
         this.tablaPedidos = tablaPedidos;
 
         setLayout(new BorderLayout(16, 16));
@@ -178,19 +181,25 @@ public class PanelRastreo extends JPanel {
     }
 
     private void mostrarPedido(Pedido pedido) {
-        // [INTEGRACION - MARIA] Verificar los nombres exactos de getters en Pedido.java
         lblCodigoValor.setText(valorSeguro(pedido.getCodigo()));
         lblEstadoValor.setText(pedido.getEstado() != null ? pedido.getEstado().toString() : "-");
-        lblDestinoValor.setText(valorSeguro(pedido.getDestino()));
+        lblDestinoValor.setText(nombreDestino(pedido.getIdNodoDestino()));
 
-        String repartidor = pedido.getRepartidorAsignado();
+        String repartidor = pedido.getRepartidor();
         lblRepartidorValor.setText(repartidor != null && !repartidor.isEmpty() ? repartidor : "Sin asignar");
 
-        int tiempo = pedido.getTiempoEstimadoMinutos();
-        lblTiempoValor.setText(tiempo > 0 ? tiempo + " minutos" : "Pendiente de calculo");
+        Integer tiempo = pedido.getTiempoEstimadoMin();
+        lblTiempoValor.setText(tiempo != null && tiempo > 0 ? tiempo + " minutos" : "Pendiente de calculo");
 
         txtDetalle.setText(pedido.toString());
         txtDetalle.setCaretPosition(0);
+    }
+
+    private String nombreDestino(int idNodo) {
+        if (grafo != null && grafo.existeNodo(idNodo)) {
+            return grafo.getNombre(idNodo) + " (nodo " + idNodo + ")";
+        }
+        return "Nodo " + idNodo;
     }
 
     private String valorSeguro(String texto) {
