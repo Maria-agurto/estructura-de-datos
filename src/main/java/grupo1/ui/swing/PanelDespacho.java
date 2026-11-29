@@ -165,7 +165,12 @@ public class PanelDespacho extends JPanel {
     }
 
     public void setUsuarioActual(Usuario usuario) {
+        boolean cambioUsuario = this.usuarioActual == null || usuario == null
+                || !this.usuarioActual.getUsername().equals(usuario.getUsername());
         this.usuarioActual = usuario;
+        if (cambioUsuario) {
+            limpiarVistaDespacho();
+        }
     }
 
     private void solicitarDespacho() {
@@ -202,11 +207,14 @@ public class PanelDespacho extends JPanel {
         }
 
         Pedido pedido = resultado.getPedido();
-        // [INTEGRACION - MARIA] Verificar nombres de getters en Pedido.java
         this.codigoPedidoActivo = pedido.getCodigo();
 
         lblPedidoActivo.setText("Pedido: " + pedido.getCodigo());
-        lblDestinoActivo.setText("Destino: " + pedido.getDestino());
+        String destino = "nodo " + pedido.getIdNodoDestino();
+        if (resultado.getTramos() != null && !resultado.getTramos().isEmpty()) {
+            destino = resultado.getTramos().get(resultado.getTramos().size() - 1).getDestino();
+        }
+        lblDestinoActivo.setText("Destino: " + destino);
         lblEstadoActivo.setText("Estado: ASIGNADO (" + usuarioActual.getNombreCompleto() + ")");
         lblEstadoActivo.setForeground(TemaLogiMarket.EXITO);
         lblTiempoTotal.setText("Tiempo total estimado: " + resultado.getTiempoTotalMinutos() + " min");
