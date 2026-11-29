@@ -1,6 +1,7 @@
 package grupo1.ui.swing;
 
 import grupo1.estructuras.arbol.ArbolRojoNegro;
+import grupo1.estructuras.grafo.Grafo;
 import grupo1.estructuras.hash.TablaHash;
 import grupo1.modelo.Pedido;
 import grupo1.modelo.Rol;
@@ -22,6 +23,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.function.Function;
 import java.util.function.IntPredicate;
 
 public class VentanaPrincipal extends JFrame {
@@ -37,6 +39,7 @@ public class VentanaPrincipal extends JFrame {
     private final ArbolRojoNegro arbolProductos;
     private final IntPredicate tienePedidoActivo;
     private final Runnable accionGuardarAlCerrar;
+    private final Function<Usuario, JPanel> fabricaPanelPedidos;
 
     private final CardLayout layoutRaiz;
     private final JPanel panelRaiz;
@@ -46,6 +49,7 @@ public class VentanaPrincipal extends JFrame {
 
     private final PanelLogin panelLogin;
     private PanelInventario panelInventario;
+    private JPanel panelPedidos;
     private final PanelRastreo panelRastreo;
     private final PanelDespacho panelDespacho;
 
@@ -61,13 +65,15 @@ public class VentanaPrincipal extends JFrame {
             ArbolRojoNegro arbolProductos,
             TablaHash<String, Usuario> tablaUsuarios,
             TablaHash<String, Pedido> tablaPedidos,
+            Grafo grafo,
             IntPredicate tienePedidoActivo,
-            JPanel panelPedidos,
+            Function<Usuario, JPanel> fabricaPanelPedidos,
             PanelDespacho.AccionesDespacho servicioDespacho,
             Runnable accionGuardarAlCerrar) {
 
         this.arbolProductos = arbolProductos;
         this.tienePedidoActivo = tienePedidoActivo;
+        this.fabricaPanelPedidos = fabricaPanelPedidos;
         this.accionGuardarAlCerrar = accionGuardarAlCerrar;
 
         setTitle("LogiMarket - Sistema de Gestion Logistica");
@@ -137,7 +143,12 @@ public class VentanaPrincipal extends JFrame {
             }
             mostrarModulo(MODULO_INVENTARIO, btnInventario);
         });
-        btnPedidos.addActionListener(e -> mostrarModulo(MODULO_PEDIDOS, btnPedidos));
+        btnPedidos.addActionListener(e -> {
+            if (panelPedidos instanceof PanelPedidos) {
+                ((PanelPedidos) panelPedidos).refrescarDatos();
+            }
+            mostrarModulo(MODULO_PEDIDOS, btnPedidos);
+        });
         btnDespacho.addActionListener(e -> mostrarModulo(MODULO_DESPACHO, btnDespacho));
         btnRastreo.addActionListener(e -> mostrarModulo(MODULO_RASTREO, btnRastreo));
 
@@ -157,13 +168,11 @@ public class VentanaPrincipal extends JFrame {
         panelContenedorModulos = new JPanel(layoutModulos);
         panelContenedorModulos.setBackground(TemaLogiMarket.FONDO);
 
-        panelRastreo = new PanelRastreo(tablaPedidos);
+        panelRastreo = new PanelRastreo(tablaPedidos, grafo);
         panelDespacho = new PanelDespacho(servicioDespacho);
 
         panelContenedorModulos.add(crearPanelPendiente("Modulo de Inventario"), MODULO_INVENTARIO);
-        panelContenedorModulos.add(
-                panelPedidos != null ? panelPedidos : crearPanelPendiente("Modulo de Pedidos"),
-                MODULO_PEDIDOS);
+        panelContenedorModulos.add(crearPanelPendiente("Modulo de Pedidos"), MODULO_PEDIDOS);
         panelContenedorModulos.add(panelDespacho, MODULO_DESPACHO);
         panelContenedorModulos.add(panelRastreo, MODULO_RASTREO);
 
@@ -225,6 +234,15 @@ public class VentanaPrincipal extends JFrame {
         }
         panelInventario = new PanelInventario(arbolProductos, usuario.esAdministrador(), tienePedidoActivo);
         panelContenedorModulos.add(panelInventario, MODULO_INVENTARIO);
+
+        // El panel de pedidos necesita el username del vendedor autenticado, por eso se crea al iniciar sesion
+        if (panelPedidos != null) {
+            panelContenedorModulos.remove(panelPedidos);
+        }
+        panelPedidos = fabricaPanelPedidos != null
+                ? fabricaPanelPedidos.apply(usuario)
+                : crearPanelPendiente("Modulo de Pedidos");
+        panelContenedorModulos.add(panelPedidos, MODULO_PEDIDOS);
 
         aplicarPermisosPorRol(usuario.getRol());
         layoutRaiz.show(panelRaiz, VISTA_SISTEMA);
