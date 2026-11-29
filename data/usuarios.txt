@@ -1,1 +1,4 @@
-
+# Formato: username;password;nombreCompleto;ROL
+admin;admin123;Carlos Mendoza;ADMINISTRADOR
+vendedor1;vend123;Lucia Torres;VENDEDOR
+repartidor1;rep123;Jorge Paredes;REPARTIDOR
