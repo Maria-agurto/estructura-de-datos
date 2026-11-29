@@ -1,6 +1,6 @@
 package grupo1.ui.consola;
 
-import grupo1.estructuras.TablaHash;
+import grupo1.estructuras.hash.TablaHash;
 import grupo1.modelo.Pedido;
 
 import java.util.Scanner;
