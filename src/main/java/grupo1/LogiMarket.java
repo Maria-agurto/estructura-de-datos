@@ -1,13 +1,20 @@
 package grupo1;
 
 import grupo1.estructuras.arbol.ArbolRojoNegro;
+import grupo1.estructuras.cola.MaxHeap;
+import grupo1.estructuras.cola.Pila;
+import grupo1.estructuras.grafo.Grafo;
 import grupo1.estructuras.hash.TablaHash;
 import grupo1.modelo.MapaCiudad;
 import grupo1.modelo.Pedido;
 import grupo1.modelo.Usuario;
+import grupo1.persistencia.ArchivoPedidos;
 import grupo1.persistencia.ArchivoProductos;
 import grupo1.persistencia.ArchivoUsuarios;
-import grupo1.ui.swing.PanelDespacho;
+import grupo1.servicio.ServicioDespacho;
+import grupo1.servicio.ServicioPedidos;
+import grupo1.ui.swing.AdaptadorDespacho;
+import grupo1.ui.swing.PanelPedidos;
 import grupo1.ui.swing.TemaLogiMarket;
 import grupo1.ui.swing.VentanaPrincipal;
 
@@ -16,6 +23,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.function.Function;
 import java.util.function.IntPredicate;
 
 public class LogiMarket {
@@ -30,9 +38,11 @@ public class LogiMarket {
         TablaHash<String, Pedido> tablaPedidos = new TablaHash<>(100);
 
         // Carga del grafo desde TXT mediante el metodo de Daniela
-        MapaCiudad mapaCiudad = MapaCiudad.crear();
+        Grafo grafo = MapaCiudad.crear();
 
-        // [INTEGRACION - MARIA] Instanciar MaxHeap, Pila, ServicioPedidos y ServicioDespacho
+        MaxHeap colaPedidos = new MaxHeap();
+        Pila pilaAcciones = new Pila();
+        ArchivoPedidos archivoPedidos = new ArchivoPedidos();
 
         // 3. Carga inicial de archivos .txt
         ArrayList<String> avisosCarga = new ArrayList<>();
@@ -42,7 +52,13 @@ public class LogiMarket {
         boolean cargaProductosSinErrores = erroresProductos.isEmpty();
         avisosCarga.addAll(erroresProductos);
 
-        // [INTEGRACION - MARIA] avisosCarga.addAll(ArchivoPedidos.cargar(tablaPedidos, ...));
+        // Debe cargarse despues de productos: no descuenta stock, solo reconstruye hash y cola (EN_COLA)
+        avisosCarga.addAll(archivoPedidos.cargar(tablaPedidos, colaPedidos));
+
+        ServicioPedidos servicioPedidos = new ServicioPedidos(arbolProductos, tablaPedidos, colaPedidos,
+                pilaAcciones, grafo, archivoPedidos.getSiguienteSecuencia());
+        ServicioDespacho servicioDespacho = new ServicioDespacho(colaPedidos, tablaPedidos, grafo);
+        AdaptadorDespacho adaptadorDespacho = new AdaptadorDespacho(servicioDespacho, tablaPedidos, grafo);
 
         // 4. Abrir interfaz Swing en el hilo de eventos (EDT)
         SwingUtilities.invokeLater(() -> {
@@ -55,23 +71,21 @@ public class LogiMarket {
                         "Carga inicial", JOptionPane.WARNING_MESSAGE);
             }
 
-            // [INTEGRACION - MARIA] Reemplazar por servicioPedidos::tienePedidoActivo cuando Maria lo suba
-            IntPredicate tienePedidoActivo = idProducto -> false;
+            IntPredicate tienePedidoActivo = servicioPedidos::tienePedidoActivo;
 
-            // [INTEGRACION - MARIA] Instanciar PanelPedidos cuando lo suba al repositorio
-            JPanel panelPedidos = null;
-
-            // [INTEGRACION - MARIA] Conectar aqui ServicioDespacho
-            PanelDespacho.AccionesDespacho adaptadorDespacho = null;
+            Function<Usuario, JPanel> fabricaPanelPedidos = usuario ->
+                    new PanelPedidos(servicioPedidos, arbolProductos, grafo, usuario.getUsername());
 
             VentanaPrincipal ventana = new VentanaPrincipal(
                     arbolProductos,
                     tablaUsuarios,
                     tablaPedidos,
+                    grafo,
                     tienePedidoActivo,
-                    panelPedidos,
+                    fabricaPanelPedidos,
                     adaptadorDespacho,
-                    () -> guardarTodoAlCerrar(arbolProductos, cargaProductosSinErrores, tablaPedidos)
+                    () -> guardarTodoAlCerrar(arbolProductos, cargaProductosSinErrores,
+                            tablaPedidos, archivoPedidos)
             );
 
             ventana.setVisible(true);
@@ -81,7 +95,8 @@ public class LogiMarket {
     private static void guardarTodoAlCerrar(
             ArbolRojoNegro arbolProductos,
             boolean cargaProductosSinErrores,
-            TablaHash<String, Pedido> tablaPedidos) {
+            TablaHash<String, Pedido> tablaPedidos,
+            ArchivoPedidos archivoPedidos) {
 
         ArrayList<String> erroresGuardado = new ArrayList<>();
 
@@ -95,7 +110,7 @@ public class LogiMarket {
             erroresGuardado.add("No se sobrescribio data/productos.txt porque hubo errores al cargar los datos iniciales.");
         }
 
-        // [INTEGRACION - MARIA] Invocar ArchivoPedidos.guardar(tablaPedidos) y capturar IOException
+        erroresGuardado.addAll(archivoPedidos.guardar(tablaPedidos));
 
         if (!erroresGuardado.isEmpty()) {
             StringBuilder sb = new StringBuilder("Avisos al guardar datos:\n");
