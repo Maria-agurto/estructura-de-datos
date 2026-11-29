@@ -1,5 +1,6 @@
 package grupo1.ui.swing;
 
+import grupo1.estructuras.arbol.ArbolRojoNegro;
 import grupo1.estructuras.hash.TablaHash;
 import grupo1.modelo.Pedido;
 import grupo1.modelo.Rol;
@@ -21,7 +22,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 
 public class VentanaPrincipal extends JFrame {
 
@@ -33,6 +34,10 @@ public class VentanaPrincipal extends JFrame {
     private static final String MODULO_DESPACHO = "DESPACHO";
     private static final String MODULO_RASTREO = "RASTREO";
 
+    private final ArbolRojoNegro arbolProductos;
+    private final IntPredicate tienePedidoActivo;
+    private final Runnable accionGuardarAlCerrar;
+
     private final CardLayout layoutRaiz;
     private final JPanel panelRaiz;
 
@@ -40,6 +45,7 @@ public class VentanaPrincipal extends JFrame {
     private final JPanel panelContenedorModulos;
 
     private final PanelLogin panelLogin;
+    private PanelInventario panelInventario;
     private final PanelRastreo panelRastreo;
     private final PanelDespacho panelDespacho;
 
@@ -49,21 +55,19 @@ public class VentanaPrincipal extends JFrame {
     private final JButton btnDespacho;
     private final JButton btnRastreo;
 
-    private final Consumer<Boolean> actualizarPermisoEliminarInventario;
-    private final Runnable accionGuardarAlCerrar;
-
     private Usuario usuarioActual;
 
     public VentanaPrincipal(
+            ArbolRojoNegro arbolProductos,
             TablaHash<String, Usuario> tablaUsuarios,
             TablaHash<String, Pedido> tablaPedidos,
-            JPanel panelInventario,
+            IntPredicate tienePedidoActivo,
             JPanel panelPedidos,
             PanelDespacho.AccionesDespacho servicioDespacho,
-            Consumer<Boolean> actualizarPermisoEliminarInventario,
             Runnable accionGuardarAlCerrar) {
 
-        this.actualizarPermisoEliminarInventario = actualizarPermisoEliminarInventario;
+        this.arbolProductos = arbolProductos;
+        this.tienePedidoActivo = tienePedidoActivo;
         this.accionGuardarAlCerrar = accionGuardarAlCerrar;
 
         setTitle("LogiMarket - Sistema de Gestion Logistica");
@@ -127,7 +131,12 @@ public class VentanaPrincipal extends JFrame {
         btnDespacho = crearBotonNavegacion("Despacho y Rutas");
         btnRastreo = crearBotonNavegacion("Rastreo");
 
-        btnInventario.addActionListener(e -> mostrarModulo(MODULO_INVENTARIO, btnInventario));
+        btnInventario.addActionListener(e -> {
+            if (panelInventario != null) {
+                panelInventario.refrescarInventario();
+            }
+            mostrarModulo(MODULO_INVENTARIO, btnInventario);
+        });
         btnPedidos.addActionListener(e -> mostrarModulo(MODULO_PEDIDOS, btnPedidos));
         btnDespacho.addActionListener(e -> mostrarModulo(MODULO_DESPACHO, btnDespacho));
         btnRastreo.addActionListener(e -> mostrarModulo(MODULO_RASTREO, btnRastreo));
@@ -151,9 +160,7 @@ public class VentanaPrincipal extends JFrame {
         panelRastreo = new PanelRastreo(tablaPedidos);
         panelDespacho = new PanelDespacho(servicioDespacho);
 
-        panelContenedorModulos.add(
-                panelInventario != null ? panelInventario : crearPanelPendiente("Modulo de Inventario"),
-                MODULO_INVENTARIO);
+        panelContenedorModulos.add(crearPanelPendiente("Modulo de Inventario"), MODULO_INVENTARIO);
         panelContenedorModulos.add(
                 panelPedidos != null ? panelPedidos : crearPanelPendiente("Modulo de Pedidos"),
                 MODULO_PEDIDOS);
@@ -212,6 +219,13 @@ public class VentanaPrincipal extends JFrame {
         panelDespacho.setUsuarioActual(usuario);
         panelRastreo.limpiarResultados();
 
+        // Se instancia PanelInventario con la instancia compartida del arbol y el permiso del rol actual
+        if (panelInventario != null) {
+            panelContenedorModulos.remove(panelInventario);
+        }
+        panelInventario = new PanelInventario(arbolProductos, usuario.esAdministrador(), tienePedidoActivo);
+        panelContenedorModulos.add(panelInventario, MODULO_INVENTARIO);
+
         aplicarPermisosPorRol(usuario.getRol());
         layoutRaiz.show(panelRaiz, VISTA_SISTEMA);
     }
@@ -226,11 +240,8 @@ public class VentanaPrincipal extends JFrame {
         btnDespacho.setVisible(esAdmin || esRepartidor);
         btnRastreo.setVisible(true);
 
-        if (actualizarPermisoEliminarInventario != null) {
-            actualizarPermisoEliminarInventario.accept(esAdmin);
-        }
-
         if (esAdmin || esVendedor) {
+            panelInventario.refrescarInventario();
             mostrarModulo(MODULO_INVENTARIO, btnInventario);
         } else {
             mostrarModulo(MODULO_DESPACHO, btnDespacho);
