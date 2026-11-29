@@ -1,0 +1,6 @@
+# codigo|cliente|idNodoDestino|tipoEnvio|estado|puntaje|secuencia|vendedor|repartidor|fechaRegistro|items|tiempoEstimadoMin
+PED-0001|Carlos Mendoza Ríos|6|EXPRESS|EN_COLA|50|1|vendedor|-|2026-11-26T09:15:00|7750001:2,7750003:6|-
+PED-0002|Lucía Paredes Soto|2|ESTANDAR|EN_COLA|10|2|vendedor|-|2026-11-26T09:40:00|7750002:1,7750004:3|-
+PED-0003|Jorge Salas Quispe|7|EXPRESS|EN_COLA|50|3|vendedor|-|2026-11-26T10:05:00|7750010:2,7750006:6|-
+PED-0004|Rosa Huamán Vega|4|ESTANDAR|ASIGNADO|10|4|vendedor|repartidor|2026-11-26T10:30:00|7750009:1,7750008:2|18
+PED-0005|Miguel Torres Cano|1|EXPRESS|ENTREGADO|50|5|vendedor|repartidor|2026-11-26T08:50:00|7750005:3|12
